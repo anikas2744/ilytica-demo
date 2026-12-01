@@ -193,7 +193,7 @@ export function useSize(ref) {
   return s
 }
 
-export function LineChart({ data, base, rcv, lo, hi, ticks, dec = 1, large, flag, height = 84, showLast = true }) {
+export function LineChart({ data, base, rcv, lo, hi, ticks, dec = 1, large, flag, height = 84, showLast = true, onPoint, sel }) {
   const ref = useRef(null)
   const { w: W } = useSize(ref)
   const H = height
@@ -210,6 +210,8 @@ export function LineChart({ data, base, rcv, lo, hi, ticks, dec = 1, large, flag
       {data.map((p, i) => { const last = i === data.length - 1 && showLast; return <g key={i}>
         <circle cx={X(i)} cy={Y(p.v)} r={last && large ? 5.5 : 3.5} fill={p.late ? '#fff' : last && flag ? '#C58A1E' : '#18334A'} stroke={p.late ? '#C58A1E' : '#fff'} strokeWidth={p.late ? 2 : 1.5} />
         {large && <text x={X(i)} y={H - 6} textAnchor="middle" fontFamily="Inter" fontSize="11" fill="#64768A">{p.d}</text>}
+        {sel === i && <circle cx={X(i)} cy={Y(p.v)} r="9" fill="none" stroke="#3678AD" strokeWidth="2" />}
+        {onPoint && <circle cx={X(i)} cy={Y(p.v)} r="12" fill="transparent" style={{ cursor: 'pointer' }} onClick={e => onPoint(i, e.currentTarget)}><title>{p.d}: {p.v} · click for source</title></circle>}
       </g> })}
       {large && <>
         {showLast && <text x={X(data.length - 1) - 10} y={Y(data.at(-1).v) + 4} textAnchor="end" fontFamily="Inter" fontSize="12" fontWeight="700" fill={flag ? '#975A00' : '#18334A'}>{data.at(-1).v.toFixed(2)}</text>}

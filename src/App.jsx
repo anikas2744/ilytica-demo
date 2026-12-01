@@ -51,7 +51,7 @@ function story(s) {
     { t: 'Reminder and sign-in', d: 'Push, text and phone-call escalation; Face ID with passcode fallback.', done: s.patient.signedIn || t.status === 'active' || collected, role: 'patient' },
     { t: 'Guided test at home', d: 'Split camera + animation, fill line, keyed cartridge, Ilytica Assist if something goes wrong.', done: collected, cur: t.status === 'active', role: 'patient' },
     { t: 'Upload and quality check', d: 'Saved offline if needed, then checked in the cloud. Failures get a specific reason.', done: t.qc === 'pass', bad: t.qc === 'fail', role: 'patient' },
-    { t: 'Doctor reviews and signs', d: 'Baseline charts, transparent AI summary, physician decision, editable message.', done: r.status === 'released', cur: r.status === 'awaiting', role: 'doctor' },
+    { t: 'Doctor reviews and signs', d: 'Baseline charts, an AI summary where every statement opens its source data, physician decision, editable message.', done: r.status === 'released', cur: r.status === 'awaiting', role: 'doctor' },
     { t: 'Patient and caretaker see it', d: 'Big icon first, details one tap away.', done: r.status === 'released' && r.seenPatient && r.seenCaretaker, cur: r.status === 'released', role: r.seenPatient ? 'caretaker' : 'patient' },
   ]
 }
@@ -75,7 +75,7 @@ function hint(s) {
     if (r.status === 'released' && !r.seenCaretaker) return "Open Mom's new result. Caretakers see more detail than the patient."
     return 'Try "Test with her" to start an assisted test on Mom\'s phone, or "Nudge" to send her a reminder.'
   }
-  if (r.status === 'awaiting') return 'Open Margaret Ellis, choose a decision, edit the AI draft if you like, then sign and release.'
+  if (r.status === 'awaiting') return 'Open Margaret Ellis. Click any underlined AI statement or chart point to see the source data and mark it verified, then choose a decision and sign.'
   if (r.status === 'released') return 'Released. Switch to Patient and Caretaker to see what they receive.'
   return 'Try Schedules to change escalation thresholds, or Reminders to place a call to the patient.'
 }

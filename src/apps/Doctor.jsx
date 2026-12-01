@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useStore, notify, log, stage, draft, fmtDate, shortDate, HISTORY, DEFAULT_DOCTOR } from '../store.jsx'
 import { Icon, Btn, Seg, Switch, Stepper, DECISIONS } from '../components/ui.jsx'
 import { LineChart } from '../components/art.jsx'
+import { EvidencePop, Claim, CLAIMS } from './Evidence.jsx'
 
 const go = (up, screen) => up(d => { d.doctor.screen = screen })
 const OTHERS = [
@@ -110,14 +111,20 @@ function Review() {
   const has = r.status !== 'none'
   const n = has ? 9 : 8
   const [confirm, setConfirm] = useState(false)
+  const [pop, setPop] = useState(null)
+  const ver = r.verified || {}
+  const nVer = Object.keys(CLAIMS).filter(k => ver[k]).length
+  const open = (id, anchor, draw) => setPop(p => p && p.id === id && p.draw === draw ? null : { id, anchor, draw })
+  const toggleVer = id => up(d => { d.result.verified = { ...(d.result.verified || {}), [id]: !(d.result.verified || {})[id] } })
   const mk = arr => arr.slice(0, n).map((v, i) => ({ d: HISTORY.dates[i], v, late: i === 6 }))
   const signed = r.status === 'released'
   const setDec = k => up(d => { d.result.decision = k; if (!d.result.edited) d.result.message = draft(k, d.result.repeatDays) })
   const release = () => up(d => {
     d.result.status = 'released'; d.result.releasedAt = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
     d.result.seenPatient = false; d.result.seenCaretaker = false
+    const nv = Object.values(d.result.verified || {}).filter(Boolean).length
     const D = DECISIONS[d.result.decision]
-    log(d, 'doctor', `Dr. Chen signed and released the result: ${D.label.toLowerCase()}.`)
+    log(d, 'doctor', `Dr. Chen signed and released the result: ${D.label.toLowerCase()} (${nv} of 7 AI statements verified).`)
     if (d.result.releasePatient) notify(d, 'patient', 'Your result is ready', 'Dr. Chen reviewed your December 1 test.', { to: 'result' })
     if (d.result.releaseCaretaker && d.patient.caretakerLinked && d.caretaker.prefs.result.push) notify(d, 'caretaker', "Mom's result is ready", D.label + ' · from Dr. Chen', { to: 'result' })
     if (d.result.decision === 'repeat') { const dt = new Date(2026, 11, 1 + d.result.repeatDays); d.caretaker.appts = d.caretaker.appts.filter(a => a.id !== 'rep'); d.caretaker.appts.splice(1, 0, { id: 'rep', day: dt.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(), date: dt.getDate(), mon: 'Dec', title: 'Repeat blood test', sub: 'Requested by Dr. Chen', kind: 'test', isNew: true }) }
@@ -135,12 +142,12 @@ function Review() {
         <div className="dc">
           <div className="row2"><div className="sp"><h4>p-tau217 · individual baseline comparison</h4><div className="dsub">Plasma, fingerstick · pg/mL · {n} draws since Jun 2</div></div>
             <div style={{ textAlign: 'right' }}><div style={{ fontSize: 24, fontWeight: 750 }}>{HISTORY.ptau[n - 1].toFixed(2)} <span style={{ fontSize: 13, color: 'var(--ink3)', fontWeight: 550 }}>pg/mL</span></div>{has ? <P t="wa" icon="flag">+17.9% · above RCV</P> : <P t="ok">+8.0% · within RCV</P>}</div></div>
-          <div style={{ marginTop: 8 }}><LineChart large flag={has} height={270} data={mk(HISTORY.ptau)} base={[2.58, 2.66, 2.62]} rcv={2.995} lo={2.4} hi={3.2} ticks={[2.4, 2.6, 2.8, 3.0, 3.2]} dec={1} /></div>
+          <div style={{ marginTop: 8 }}><LineChart large flag={has} height={270} sel={pop && pop.id === 'draw' ? pop.draw : null} onPoint={(i, el) => open('draw', el, i)} data={mk(HISTORY.ptau)} base={[2.58, 2.66, 2.62]} rcv={2.995} lo={2.4} hi={3.2} ticks={[2.4, 2.6, 2.8, 3.0, 3.2]} dec={1} /></div>
           <div className="row2 dsub" style={{ gap: 18, marginTop: 4, flexWrap: 'wrap' }}><span className="row2" style={{ gap: 6 }}><i style={{ width: 14, height: 10, background: '#DCEAF5', borderRadius: 2 }} />Personal baseline (3 draws)</span><span className="row2" style={{ gap: 6 }}><i style={{ width: 16, borderTop: '2px dashed #C58A1E' }} />RCV threshold +14.3%</span><span className="row2" style={{ gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: '50%', background: '#fff', border: '2px solid #C58A1E' }} />Late draw (Nov 7)</span></div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14 }}>
           {[['NfL', HISTORY.nfl, '+3.8%', '19.1 pg/mL · RCV 21.8%', [18.1, 18.6, 18.4], 22.4, 16, 23, [16, 20], 0], ['GFAP', HISTORY.gfap, '+3.5%', '147 pg/mL · RCV 18.6%', [140, 145, 142], 168.4, 120, 175, [120, 150], 0], ['Aβ42/40', HISTORY.ab, '−2.2%', '0.089 ratio · RCV 9.5%', [.090, .092, .091], .0824, .078, .096, [.08, .09], 2]].map(([l, arr, ch, sub, b, rcv, lo, hi, ticks, dec]) =>
-            <div key={l} className="dc" style={{ padding: '14px 16px' }}><div className="row2"><b className="sp" style={{ fontSize: 14 }}>{l}</b>{has && <P t="ok">{ch}</P>}</div><div className="dsub">{has ? sub : 'History through Nov 17'}</div><div style={{ marginTop: 6 }}><LineChart data={mk(arr)} base={b} rcv={rcv} lo={lo} hi={hi} ticks={ticks} dec={dec} /></div></div>)}
+            <div key={l} className="dc" style={{ padding: '14px 16px' }}><div className="row2"><b className="sp" style={{ fontSize: 14 }}>{l}</b>{has && <P t="ok">{ch}</P>}</div><div className="dsub">{has ? sub : 'History through Nov 17'}</div><div style={{ marginTop: 6 }}><LineChart onPoint={has ? (i, el) => open('others', el) : null} data={mk(arr)} base={b} rcv={rcv} lo={lo} hi={hi} ticks={ticks} dec={dec} /></div></div>)}
         </div>
         {has && <div className="dc">
           <div className="row2" style={{ marginBottom: 6 }}><h4 className="sp">Sample quality and assay · Dec 1 draw</h4><P t="ok" icon="check">All 10 checks passed</P></div>
@@ -155,12 +162,23 @@ function Review() {
         <div className="ai">
           <div className="row2" style={{ gap: 8 }}><Icon n="spark" s={20} style={{ color: 'var(--blue)' }} /><b className="sp" style={{ fontSize: 15 }}>AI review summary</b><span className="sim" style={{ background: '#fff' }}>Simulated</span></div>
           {has ? <>
-            <p style={{ fontSize: 13.5, lineHeight: 1.55, marginTop: 10 }}>p-tau217 is <b>3.09 pg/mL</b>, <b>+17.9%</b> from her personal baseline of 2.62 pg/mL. This exceeds her reference change value of 14.3%. NfL, GFAP and Aβ42/40 are within their RCVs. The prior 8 results were all within RCV. Sample passed all quality checks.</p>
-            <p className="dsub" style={{ fontWeight: 650, marginTop: 12, color: 'var(--ink2)' }}>How this was calculated</p>
-            <div className="calc" style={{ marginTop: 6 }}>baseline = mean(2.58, 2.66, 2.62) = 2.62<br />Δ = (3.09 − 2.62) / 2.62 = +17.9%<br />RCV = √2 × 1.96 × √(CVa² + CVi²)<br />&nbsp;&nbsp;&nbsp;&nbsp;= 2.77 × √(4.2² + 3.0²) = 14.3%</div>
-            <p className="dsub" style={{ fontWeight: 650, marginTop: 12, color: 'var(--ink2)' }}>Evidence</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>{['Dec 1 image set · 48 fields', 'Baseline Jun 2, 16, 30', 'Lot L24-1187 CVa', 'CVi source (synthetic ref.)'].map(e => <button key={e} className="ev" onClick={() => toast('Evidence viewer is out of scope for this demo')}><Icon n="file" s={14} />{e}</button>)}</div>
-          </> : <p className="dsub" style={{ marginTop: 10 }}>A summary appears once a new result passes the quality check.</p>}
+            <div className="row2" style={{ gap: 10, marginTop: 10 }}><span className="dsub" style={{ fontSize: 12, fontWeight: 650, whiteSpace: 'nowrap' }}>{nVer} of 7 statements verified</span><span className="vbar"><i style={{ width: `${nVer / 7 * 100}%` }} /></span></div>
+            <p style={{ fontSize: 13.5, lineHeight: 1.7, marginTop: 8 }}>
+              <Claim id="value" verified={ver.value} active={pop && pop.id === 'value'} onOpen={open}>p-tau217 is <b>3.09 pg/mL</b></Claim>,{' '}
+              <Claim id="baseline" verified={ver.baseline} active={pop && pop.id === 'baseline'} onOpen={open}><b>+17.9%</b> from her personal baseline of 2.62 pg/mL</Claim>.{' '}
+              <Claim id="rcv" verified={ver.rcv} active={pop && pop.id === 'rcv'} onOpen={open}>This exceeds her reference change value of 14.3%</Claim>.{' '}
+              <Claim id="others" verified={ver.others} active={pop && pop.id === 'others'} onOpen={open}>NfL, GFAP and Aβ42/40 are within their RCVs</Claim>.{' '}
+              <Claim id="history" verified={ver.history} active={pop && pop.id === 'history'} onOpen={open}>The prior 8 results were all within RCV</Claim>.{' '}
+              <Claim id="qc" verified={ver.qc} active={pop && pop.id === 'qc'} onOpen={open}>The sample passed all quality checks</Claim>.
+            </p>
+            <div style={{ marginTop: 12, padding: 12, borderRadius: 10, background: '#fff', border: '1px solid var(--b100)' }}>
+              <div className="row2" style={{ gap: 6 }}><Icon n="book" s={16} style={{ color: 'var(--blue)' }} /><b style={{ fontSize: 13 }} className="sp">Protocol guidance</b><span className="dsub" style={{ fontSize: 11.5 }}>Not a clinical recommendation</span></div>
+              <p style={{ fontSize: 13.5, lineHeight: 1.7, marginTop: 6 }}><Claim id="protocol" verified={ver.protocol} active={pop && pop.id === 'protocol'} onOpen={open}>Study protocol §6.2 says to consider a confirmatory repeat draw within 7–14 days</Claim> when a single value exceeds RCV and quality control passed.</p>
+              {!signed && <div className="row2" style={{ gap: 8, marginTop: 8 }}><button className="btn sm sec2" onClick={() => setDec('repeat')}><Icon n="info" s={14} />Start from "Repeat test"</button><span className="dsub" style={{ fontSize: 12 }}>You can choose any decision.</span></div>}
+            </div>
+            <p className="dsub" style={{ marginTop: 10, fontSize: 12 }}>Click any underlined statement, source or chart point to see the data behind it.</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>{Object.entries(CLAIMS).map(([k, c]) => <button key={k} className={`src ${ver[k] ? 'ok' : ''}`} onClick={e => open(k, e.currentTarget)}><span className="evn" style={{ verticalAlign: 'baseline', background: ver[k] ? 'var(--ok)' : undefined }}>{ver[k] ? '✓' : c.n}</span>{c.src.split(' · ')[0]}</button>)}</div>
+          </> : <p className="dsub" style={{ marginTop: 10 }}>A summary appears once a new result passes the quality check. You can still click any chart point to see that draw's source data.</p>}
           <div className="row2" style={{ gap: 8, marginTop: 12, padding: '8px 10px', borderRadius: 8, background: '#F4F6F8', fontSize: 12.5, color: 'var(--ink2)', alignItems: 'flex-start' }}><Icon n="shield" s={16} style={{ marginTop: 2 }} /><span>Limits: a single result above RCV can reflect analytical or biological variation. This summary is not a diagnosis and gives no treatment or medication advice.</span></div>
         </div>
         <div className="dc" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -180,10 +198,12 @@ function Review() {
         </div>
       </div>
     </div>
+    {pop && <EvidencePop id={pop.id} draw={pop.draw} anchor={pop.anchor} verified={ver[pop.id]} onVerify={() => toggleVer(pop.id)} onClose={() => setPop(null)} onOpen={() => toast('Full EHR record view is out of scope for this demo')} />}
     {confirm && <div className="modal-bg" onClick={() => setConfirm(false)}><div className="modal" onClick={e => e.stopPropagation()} style={{ width: 480 }}>
       <h3>Sign and release this result?</h3>
       <p style={{ marginTop: 10, fontSize: 14, color: 'var(--ink2)' }}>Decision: <b>{DECISIONS[r.decision].label}</b>{r.decision === 'repeat' ? ` (${shortDate(r.repeatDays)})` : ''}. It will go to {[r.releasePatient && 'Margaret', r.releaseCaretaker && s.patient.caretakerLinked && 'Sarah'].filter(Boolean).join(' and ') || 'the chart only'}.</p>
       <div className="ta" style={{ marginTop: 12, minHeight: 0 }}>{r.message}</div>
+      <div className="row2" style={{ gap: 8, marginTop: 12, fontSize: 13, color: nVer === 7 ? 'var(--ok)' : 'var(--wa)' }}><Icon n={nVer === 7 ? 'check' : 'alert'} s={16} />{nVer === 7 ? 'You verified all 7 AI statements against source data.' : `${nVer} of 7 AI statements verified. You can still sign; unverified ones are noted in the audit log.`}</div>
       <div className="row2" style={{ marginTop: 16, justifyContent: 'flex-end', gap: 10 }}><button className="btn sm sec2" onClick={() => setConfirm(false)}>Cancel</button><button className="btn sm pri" style={{ height: 40 }} onClick={() => { release(); setConfirm(false); toast('Signed and released. Switch to Patient or Caretaker to see it.') }}><Icon n="edit" s={16} />Sign as Dr. Helen Chen</button></div>
     </div></div>}
   </>

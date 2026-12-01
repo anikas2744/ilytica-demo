@@ -35,7 +35,7 @@ export function base() {
     v: 1, scenario: 'testday', role: 'patient', clock: 'Tue, Dec 1 · 9:00 AM',
     patient: { onboarded: true, signedIn: false, view: 'simple', caretakerLinked: true, audio: true, video: true, diagram: false, walkthrough: true, screen: 'home', onbStep: 0 },
     test: { status: 'due', overdueDays: 0, step: 'prep', snoozes: 0, reason: null, callPending: false, attempts: 1, assistUses: 0, issue: null, upload: 'none', qc: 'none', assisted: false, helpRequested: false },
-    result: { status: 'none', decision: null, message: '', edited: false, repeatDays: 7, releasePatient: true, releaseCaretaker: true, releasedAt: null, seenPatient: false, seenCaretaker: false },
+    result: { verified: {}, status: 'none', decision: null, message: '', edited: false, repeatDays: 7, releasePatient: true, releaseCaretaker: true, releasedAt: null, seenPatient: false, seenCaretaker: false },
     caretaker: {
       onboarded: true, view: 'detailed', screen: 'home', quiz: {}, prefs: structuredClone(DEFAULT_PREFS),
       appts: [
